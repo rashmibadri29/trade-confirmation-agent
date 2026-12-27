@@ -233,6 +233,15 @@ def run_edge_case_evals():
     """Check the Part A edge rules for empty input, untrusted text, and records."""
     failures = 0
 
+    try:
+        assert all(cause in agent.INVESTIGATION_SYSTEM_PROMPT for cause in CAUSE_ACTIONS)
+        assert all(action in agent.INVESTIGATION_SYSTEM_PROMPT for action in CAUSE_ACTIONS.values())
+        assert "reason_code is not a cause_code" in agent.INVESTIGATION_SYSTEM_PROMPT
+        print("PASS investigation prompt names all allowed causes, exact actions, and reason/cause distinction")
+    except AssertionError as exc:
+        failures += 1
+        print("FAIL investigation policy prompt:", exc)
+
     class EmptyBreakClient:
         def call_tool(self, name, arguments=None):
             arguments = arguments or {}

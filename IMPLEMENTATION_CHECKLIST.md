@@ -207,15 +207,15 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
 
 ### Real-model runs and report
 
-- [ ] Select a free local or hosted model and record its exact name/configuration. Do not use a paid runtime model.
-- [ ] Run each reached command with a real model at least three times; use nonzero `TC_MODEL_TEMPERATURE` for at least one run and note each run’s temperature.
-- [ ] Save one service `--log` run per command, including prompts and tool interactions.
-- [ ] Create `EVALS.md` with per-run and overall results. Report low/high for every metric:
-  - [ ] Part A: findings right, evidence right, lookup count per break, breaks reaching limit, unsupported model causes named and refused.
+- [x] Select a free local or hosted model and record its exact name/configuration. Do not use a paid runtime model.
+- [x] Run each reached command with a real model at least three times; use nonzero `TC_MODEL_TEMPERATURE` for at least one run and note each run’s temperature.
+- [x] Save one service `--log` run per command, including prompts and tool interactions.
+- [x] Create `EVALS.md` with per-run and overall results. Report low/high for every metric:
+  - [x] Part A: findings right, evidence right, lookup count per break, breaks reaching limit, unsupported model causes named and refused.
   - [ ] Part B: fully correct readings and outcomes; include human yes and a human no run.
   - [ ] Part C: clauses right.
-  - [ ] Group observed failures by model, tool use, reading, retrieval, and rule.
-- [ ] Do not claim results for runs not executed; explain model/runtime limits honestly.
+  - [x] Group observed failures by model, tool use, reading, retrieval, and rule.
+- [x] Do not claim results for runs not executed; explain model/runtime limits honestly.
 
 ## 6. Delivery and final gate
 
