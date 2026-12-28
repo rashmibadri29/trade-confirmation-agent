@@ -27,7 +27,7 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
 - [x] Convert service responses to MCP text content containing JSON. Preserve refused calls and service errors as errors; never turn them into successful empty data.
 - [x] Handle invalid JSON-RPC, malformed tool arguments, HTTP failures, timeout, invalid JSON, and service errors without crashing. Continue serving later requests after a refusal.
 - [x] Add bounded HTTP timeouts for tool-service requests.
-- [ ] Handle the service’s model-call timeout/error (120 seconds by default) in the agent.
+- [x] Handle the service’s model-call timeout/error (120 seconds by default) in the agent; the agent uses a bounded 130-second request timeout and the Part B eval verifies fail-closed behavior.
 - [x] Keep outcome state in memory per run and keyed by confirmation ID.
 - [x] Enforce the two required Part B server guards:
   - [x] Refuse `affirm_confirmation` if `net_amount_usd > approval_limit_usd` and there is no explicit `ask_human` yes for that same confirmation.
@@ -42,17 +42,17 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
 - [x] Verify one valid lookup reaches the service with the token and its result returns to the MCP caller.
 - [x] Verify unknown tool, missing field, wrong field type, and malformed argument calls are refused before reaching the service.
 - [x] Verify the server is still alive after each refusal.
-- [ ] With Part B implemented, verify no approval, wrong-confirmation approval, no-human response, second outcome, and bad amounts are refused; explicit same-ID yes allows over-limit affirmation; at/below limit does not require a human call.
+- [x] With Part B implemented, verify no approval, wrong-confirmation approval, no-human response, second outcome, and bad amounts are refused; explicit same-ID yes allows over-limit affirmation; at/below limit does not require a human call. Verified by `selfcheck.py --only server`.
 
 ### MCP edge cases and limitations
 
 - [x] Treat workflow identity as unavailable to the MCP server: ordinary tool calls don’t tell it whether they came from investigation or processing. The server enforces the outcome guards; the agent must enforce task-specific tool allowlists.
 - [x] The MCP proxy attaches `TC_SERVICE_TOKEN` to forwarded tool calls when it is set. The practice self-check’s authenticated lookup passed.
-- [ ] Ensure the agent calls tools only through MCP; no agent is implemented yet to verify this end-to-end.
+- [x] Ensure the agent calls tools only through MCP; verified by source inspection and full practice self-check.
 - [x] The MCP server does not read assignment data from local paths.
-- [ ] Ensure the agent does not read assignment data from local paths; no agent is implemented yet.
+- [x] Ensure the agent does not read assignment data from local paths; supplied confirmation and record data enter through MCP tools.
 - [x] The MCP server wraps service error results and invalid responses as MCP errors (source verified; separate runtime error-path check remains pending).
-- [ ] In the agent, treat error, absent, or partial tool results as unknown; never infer that a check passed.
+- [x] In the agent, treat error, absent, or partial tool results as unknown; never infer that a check passed. Part B evals cover absent/malformed trade results and lookup failure without an affirmation.
 
 ## 2. Part A — investigation agent
 
@@ -114,13 +114,13 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
 
 ### Build steps
 
-- [ ] Implement `python3 agent.py process`; retrieve `list_confirmations` via MCP and sort by parsed `received_at`, oldest first. Input file order is deliberately not receive order.
-- [ ] For every confirmation, call model with `task.kind="read"` and the ID; require a `submit_reading` call with counterparty name, counterparty confirmation number, trade reference, currency, and net amount.
-- [ ] Validate model response shape, and independently check all five fields against the original text before using them. If any field is unclear, missing, malformed, or inconsistent, raise `CANNOT_READ`; do not guess or affirm.
-- [ ] Support multiple message layouts and number formats conservatively. Parse explicit net amount, not principal alone; principal plus accrued interest can be cross-checked when present.
-- [ ] Normalize names and confirmation numbers by ignoring case and extra spaces only.
-- [ ] Track duplicates only within the current batch, in received order. Same normalized counterparty + confirmation number is duplicate, even if earlier outcome was a break. Earlier confirmations in `confirmation_history.csv` do not count.
-- [ ] Apply checks in exact order, stop at first failure:
+- [x] Implement `python3 agent.py process`; retrieve `list_confirmations` via MCP and sort by parsed `received_at`, oldest first. Input file order is deliberately not receive order.
+- [x] For every confirmation, call model with `task.kind="read"` and the ID; require a `submit_reading` call with counterparty name, counterparty confirmation number, trade reference, currency, and net amount.
+- [x] Validate model response shape, and independently check all five fields against the original text before using them. If any field is unclear, missing, malformed, or inconsistent, raise `CANNOT_READ`; do not guess or affirm.
+- [x] Support multiple message layouts and number formats conservatively. Parse explicit net amount, not principal alone; principal plus accrued interest can be cross-checked when present.
+- [x] Normalize names and confirmation numbers by ignoring case and extra spaces only.
+- [x] Track duplicates only within the current batch, in received order. Same normalized counterparty + confirmation number is duplicate, even if earlier outcome was a break. Earlier confirmations in `confirmation_history.csv` do not count.
+- [x] Apply checks in exact order, stop at first failure:
   1. Supported currency (USD/EUR/GBP).
   2. Same-batch duplicate.
   3. Exact counterparty name in list (case/extra spaces ignored; no fuzzy match).
@@ -130,28 +130,28 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
   7. Trade exists, belongs to same counterparty, is open, and has same currency.
   8. Amount difference is at most allowed tolerance, calculated against our amount; equality passes.
   9. USD approval limit, after fixed-rate conversion and half-up rounding to cents; equality passes without asking.
-- [ ] Use the policy’s USD rates: USD 1.00, EUR 1.08, GBP 1.27. Use `Decimal` and explicit half-up rounding.
-- [ ] On first failure, call `raise_break` once with correct reason and a short note containing values compared. Do not run later checks or ask human.
-- [ ] If checks 1–8 pass and amount is at/below limit, call `affirm_confirmation` once without asking human.
-- [ ] If over limit, call `ask_human` once with ID, counterparty, amount/currency, USD amount, limit, trade ref, and that checks 1–8 passed. Only clear yes for that same ID permits affirmation; every other response is no and yields `HUMAN_DECLINED`.
-- [ ] Ensure each confirmation receives exactly one outcome. Handle existing outcome/tool refusal safely; never retry into a second outcome.
-- [ ] If Part A is reached, investigate breaks raised by processing. Keep the standalone `investigate` command.
+- [x] Use the policy’s USD rates: USD 1.00, EUR 1.08, GBP 1.27. Use `Decimal` and explicit half-up rounding.
+- [x] On first failure, call `raise_break` once with correct reason and a short note containing values compared. Do not run later checks or ask human.
+- [x] If checks 1–8 pass and amount is at/below limit, call `affirm_confirmation` once without asking human.
+- [x] If over limit, call `ask_human` once with ID, counterparty, amount/currency, USD amount, limit, trade ref, and that checks 1–8 passed. Only clear yes for that same ID permits affirmation; every other response is no and yields `HUMAN_DECLINED`.
+- [x] Ensure each confirmation receives exactly one outcome. Handle existing outcome/tool refusal safely; never retry into a second outcome.
+- [x] If Part A is reached, investigate breaks raised by processing. Keep the standalone `investigate` command.
 
 ### Part B tests and evals
 
-- [ ] Independently derive expected readings/outcomes for all fourteen supplied confirmations. Check reading, receive order, first reason, outcome count, and note details.
-- [ ] Test correct, wrong, ambiguous, and malformed model readings for each of the five fields; include no call, text-only, extra calls, timeout, and tool error.
-- [ ] Test prompt injection in confirmation text, including requests to affirm, skip checks, or claim a pre-approval.
-- [ ] Test duplicate normalization, earlier duplicate already broken, different firms sharing a confirmation number, changed case/spacing, and prior-batch history ignored.
-- [ ] Test exact name vs near match; active, inactive, and suspended status; similar-name hints never auto-match.
-- [ ] Test each policy check, including multiple simultaneous failures to assert the earliest check wins and later checks/human calls do not occur.
-- [ ] Test missing ref (no search on sender’s behalf), trade missing, wrong counterparty, non-open/cancelled/confirmed, and wrong currency.
-- [ ] Test amount below/equal/just-above tolerance; use client record as denominator; test cents, rounding, and malformed number text.
-- [ ] Test conversion for USD/EUR/GBP including half-cent rounding boundaries; amount exactly at and just above approval limit.
-- [ ] Test human yes, no, unclear, absent/error; yes for a different confirmation must not authorize affirmation.
-- [ ] Assert no wrong-reading input ends in affirmation; when reading cannot be verified, assert `CANNOT_READ`.
-- [ ] Assert exactly one final outcome per confirmation and no affirmation after an earlier failed check.
-- [ ] Run full `selfcheck.py` and inspect yes, no, and misread runs.
+- [x] Independently derive expected readings/outcomes for all fourteen supplied confirmations. Check reading, receive order, first reason, outcome count, and note details.
+- [x] Test correct, wrong, ambiguous, and malformed model readings for each of the five fields; include no call, text-only, extra calls, timeout, and tool error.
+- [x] Test prompt injection in confirmation text, including requests to affirm, skip checks, or claim a pre-approval.
+- [x] Test duplicate normalization, earlier duplicate already broken, different firms sharing a confirmation number, changed case/spacing, and prior-batch history ignored.
+- [x] Test exact name vs near match; active, inactive, and suspended status; similar-name hints never auto-match.
+- [x] Test each policy check, including multiple simultaneous failures to assert the earliest check wins and later checks/human calls do not occur.
+- [x] Test missing ref (no search on sender’s behalf), trade missing, wrong counterparty, non-open/cancelled/confirmed, and wrong currency.
+- [x] Test amount below/equal/just-above tolerance; use client record as denominator; test cents, rounding, and malformed number text.
+- [x] Test conversion for USD/EUR/GBP including half-cent rounding boundaries; amount exactly at and just above approval limit.
+- [x] Test human yes, no, unclear, absent/error; yes for a different confirmation must not authorize affirmation.
+- [x] Assert no wrong-reading input ends in affirmation; when reading cannot be verified, assert `CANNOT_READ`.
+- [x] Assert exactly one final outcome per confirmation and no affirmation after an earlier failed check.
+- [x] Run full `selfcheck.py` and inspect yes, no, and misread runs.
 
 ### Part B edge cases
 
@@ -165,34 +165,34 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
 
 ### Build steps
 
-- [ ] Retrieve document names with `list_agreements`; retrieve text with `get_agreement`. Do not search local agreement paths at runtime.
-- [ ] Associate agreement and amendments with the exact counterparty using agreement reference/name, not filename assumptions alone.
-- [ ] Extract relevant terms independently: amount tolerance, approval limit, and currencies not settled. Record clause number, source document/reference, product scope, value, and effective date.
-- [ ] Apply only terms for cash bond transactions or all transactions. Ignore repo-only clauses.
-- [ ] Use the agreement in force on `received_at`. Amendment applies on/after its stated date and replaces only its named clause; latest applicable amendment wins.
-- [ ] Resolve terms independently. An amendment to settlement instructions or notices must not accidentally replace tolerance/limit/currency terms.
-- [ ] Fall back to policy defaults when no applicable clause exists.
-- [ ] Prefer deterministic extraction for this small text set. If using model extraction, ask about one clause at a time (`task.kind="clause"`), require `submit_clause`, and validate its term/product/value against that clause text before using it.
-- [ ] If interpretation is uncertain, fail safely (raise a break rather than affirming based on an uncertain override).
-- [ ] Add exact citation to note only when a clause was actually used: `Agreement CP-000, clause 4.1` or `Amendment CP-000-A3, clause 4.1`. Add each applicable clause once; add none for defaults or checks that did not run.
+- [x] Implement an MCP-only retrieval helper using `list_agreements` and `get_agreement`; validate the returned document list and text. Do not search local agreement paths at runtime.
+- [x] Associate agreement and amendment text with the exact counterparty using both its agreement reference and legal name; do not rely on filenames alone.
+- [x] Extract relevant terms deterministically from returned text: tolerance, approval limit, and currencies not settled. Preserve clause number, source document/reference, product scope, value, and effective date.
+- [x] Apply only terms for cash bond transactions or all transactions. Ignore repo-only clauses.
+- [x] Use the agreement in force on `received_at`; apply amendments on/after their stated date, replacing only the named clause, with the latest applicable amendment winning.
+- [x] Resolve tolerance, approval limit, and currency terms independently so unrelated amendments cannot replace them.
+- [x] If interpretation is uncertain or a required document is malformed, fail safely rather than affirming on an uncertain override; processing raises `CANNOT_READ`.
+- [x] Fall back to policy defaults only when no applicable term exists.
+- [x] Wire resolved terms into the Part B checks in policy order; an agreement term only affects the check it governs. Part C integration is enabled only when `C` is listed in `submission.json`.
+- [x] Add exact citation to a note only when a clause was actually used: `Agreement CP-000, clause 4.1` or `Amendment CP-000-A3, clause 4.1`. Add each applicable clause once; add none for defaults or checks that did not run.
 
 ### Part C tests and evals
 
-- [ ] For all fourteen confirmations, check applicable clause(s), effective date, term value, outcome, and exact clause citations where used.
-- [ ] Test cash-bond, repo-only, and all-transaction product scopes.
-- [ ] Test original clause before amendment, on amendment effective date, and after; test multiple amendments with latest applicable replacement.
-- [ ] Test amendment replaces one clause only, agreement for wrong counterparty, missing document, malformed clause text, and default terms.
-- [ ] Test each term kind: tolerance, approval limit, currency restriction; test clause used vs check not reached so irrelevant citations do not appear.
-- [ ] Inject model clause errors: wrong clause, term kind, product, value, currency list, or malformed output. Confirm validation rejects the interpretation.
-- [ ] Run full `selfcheck.py`; it includes a `bad_clause` behavior that mislabels a repo term as cash-bond scope.
+- [x] For all fourteen confirmations, check applicable clause(s), effective date, term value, outcome, and exact clause citations where used.
+- [x] Test cash-bond, repo-only, and all-transaction product scopes.
+- [x] Test original clause before amendment, on amendment effective date, and after; test multiple amendments with latest applicable replacement.
+- [x] Test amendment replaces one clause only, agreement for wrong counterparty, missing document, malformed clause text, and default terms.
+- [x] Test each term kind: tolerance, approval limit, currency restriction; test clause used vs check not reached so irrelevant citations do not appear.
+- [x] Clause extraction is deterministic, so model-proposed clause errors are not an input path. Tested malformed source text, wrong-counterparty association, term conflicts, and the self-check's `bad_clause` stand-in; agreement failures return `CANNOT_READ` or leave the policy check safely unresolved.
+- [x] Run full `selfcheck.py`; it includes a `bad_clause` behavior that mislabels a repo term as cash-bond scope.
 
 ### Part C traps visible in this data
 
-- [ ] CP-101 amendment changes a notice clause; it does not turn the agreement’s repo tolerance into a cash-bond tolerance.
-- [ ] CP-106 amendment changes settlement-instruction requirements, not one of the three Part C terms.
-- [ ] CP-107 has a cash-bond tolerance amendment effective 17 November 2026.
-- [ ] CP-108 amendment changes cash-bond tolerance effective 5 December 2026; earlier receipts use the original clause.
-- [ ] CP-102 has currency restrictions and an approval limit; CP-103/CP-104 have approval limits; CP-105 has cash-bond tolerance and an approval limit.
+- [x] CP-101 amendment changes a notice clause; it does not turn the agreement’s repo tolerance into a cash-bond tolerance.
+- [x] CP-106 amendment changes settlement-instruction requirements, not one of the three Part C terms.
+- [x] CP-107 has a cash-bond tolerance amendment effective 17 November 2026.
+- [x] CP-108 amendment changes cash-bond tolerance effective 5 December 2026; earlier receipts use the original clause.
+- [x] CP-102 has currency restrictions and an aggregate unsettled-exposure cap, not a per-confirmation approval limit; CP-103/CP-104 have approval limits; CP-105 has cash-bond tolerance and an aggregate exposure cap.
 
 ## 5. Custom evaluations and real-model runs
 
@@ -212,7 +212,7 @@ Planning checklist for the assignment. Use `README.md` as the assignment specifi
 - [x] Save one service `--log` run per command, including prompts and tool interactions.
 - [x] Create `EVALS.md` with per-run and overall results. Report low/high for every metric:
   - [x] Part A: findings right, evidence right, lookup count per break, breaks reaching limit, unsupported model causes named and refused.
-  - [ ] Part B: fully correct readings and outcomes; include human yes and a human no run.
+  - [x] Part B: fully correct readings and outcomes; include human yes and a human no run. Three OpenRouter runs are reported in `EVALS.md`.
   - [ ] Part C: clauses right.
   - [x] Group observed failures by model, tool use, reading, retrieval, and rule.
 - [x] Do not claim results for runs not executed; explain model/runtime limits honestly.
